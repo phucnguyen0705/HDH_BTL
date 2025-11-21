@@ -7,11 +7,9 @@
  * personal permission to use and modify the Licensed Source Code
  * for the sole purpose of studying while attending the course CO2018.
  */
-
 #include "queue.h"
 #include "sched.h"
 #include <pthread.h>
-
 #include <stdlib.h>
 #include <stdio.h>
 static struct queue_t ready_queue;
@@ -22,6 +20,7 @@ static struct queue_t running_list;
 #ifdef MLQ_SCHED
 static struct queue_t mlq_ready_queue[MAX_PRIO];
 static int slot[MAX_PRIO];
+static int current_slot = MAX_PRIO;
 #endif
 
 int queue_empty(void) {
@@ -37,7 +36,6 @@ int queue_empty(void) {
 void init_scheduler(void) {
 #ifdef MLQ_SCHED
     int i ;
-
 	for (i = 0; i < MAX_PRIO; i ++) {
 		mlq_ready_queue[i].size = 0;
 		slot[i] = MAX_PRIO - i; 
@@ -63,9 +61,32 @@ struct pcb_t * get_mlq_proc(void) {
 	/*TODO: get a process from PRIORITY [ready_queue].
 	 *      It worth to protect by a mechanism.
 	 * */
-
+	int s;
+	int found = 0;
+	for (s = current_slot; s > 0; s--) {
+		int prio = MAX_PRIO - s; 
+		if (!empty(&mlq_ready_queue[prio])) {
+			proc = dequeue(&mlq_ready_queue[prio]);
+			current_slot = MAX_PRIO;                
+			found = 1;
+			break;
+		}
+	}
+	if (!found) {
+		current_slot = MAX_PRIO;
+		for (s = MAX_PRIO; s > 0; s--) {
+			int prio = MAX_PRIO - s;
+			if (!empty(&mlq_ready_queue[prio])) {
+				proc = dequeue(&mlq_ready_queue[prio]);
+				break;
+			}
+		}
+	}
 	if (proc != NULL)
 		enqueue(&running_list, proc);
+
+		pthread_mutex_unlock(&queue_lock);
+		
 	return proc;	
 }
 
@@ -78,6 +99,9 @@ void put_mlq_proc(struct pcb_t * proc) {
 	 *       It worth to protect by a mechanism.
 	 * 
 	 */
+int prio = proc->prio;
+	if (prio < 0 || prio >= MAX_PRIO)
+		prio = MAX_PRIO - 1;
 
 	pthread_mutex_lock(&queue_lock);
 	enqueue(&mlq_ready_queue[proc->prio], proc);
@@ -93,7 +117,10 @@ void add_mlq_proc(struct pcb_t * proc) {
 	 *       It worth to protect by a mechanism.
 	 * 
 	 */
-       
+    int prio = proc->prio;
+	if (prio < 0 || prio >= MAX_PRIO)
+		prio = MAX_PRIO - 1;   
+
 	pthread_mutex_lock(&queue_lock);
 	enqueue(&mlq_ready_queue[proc->prio], proc);
 	pthread_mutex_unlock(&queue_lock);	
@@ -119,7 +146,10 @@ struct pcb_t * get_proc(void) {
 	 *       It worth to protect by a mechanism.
 	 * 
 	 */
-
+if (!empty(&ready_queue)) {
+    proc = dequeue(&ready_queue);
+    enqueue(&running_list, proc);
+}
 	pthread_mutex_unlock(&queue_lock);
 
 	return proc;
@@ -133,7 +163,10 @@ void put_proc(struct pcb_t * proc) {
 	 *       It worth to protect by a mechanism.
 	 * 
 	 */
-
+	pthread_mutex_lock(&queue_lock);
+    purgequeue(&running_list, proc);
+    pthread_mutex_unlock(&queue_lock);
+	
 	pthread_mutex_lock(&queue_lock);
 	enqueue(&run_queue, proc);
 	pthread_mutex_unlock(&queue_lock);
@@ -153,5 +186,3 @@ void add_proc(struct pcb_t * proc) {
 	pthread_mutex_unlock(&queue_lock);	
 }
 #endif
-
-
