@@ -4,6 +4,7 @@
 /* Define structs and routine could be used by every source files */
 
 #include <stdint.h>
+#include <inttypes.h>
 #include <stdio.h>
 
 #ifndef OSCFG_H
@@ -38,10 +39,10 @@ typedef ARG_TYPE arg_t;
 
 /* 
  * @bksysnet: the format string need to be redefined
- *            based on the address mode
+ *            based on the address mode using portable macros
  */
 #ifdef MM64
-#define FORMAT_ARG "%llu"
+#define FORMAT_ARG "%" PRIu64
 #else
 #define FORMAT_ARG "%u"
 #endif

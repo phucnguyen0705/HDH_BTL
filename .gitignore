@@ -1,3 +1,9 @@
 _example/
 
+prompt.md
+
 ossim_lamiaatrium/os_LamiaAtrium.txt
+
+# Ignore compiled files
+ossim_lamiaatrium/src/*.lst
+ossim_lamiaatrium/os

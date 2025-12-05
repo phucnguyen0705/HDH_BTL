@@ -12,6 +12,7 @@
 #define OSMM_H
 
 #include <stdint.h>
+#include <inttypes.h>
 
 #define MM_PAGING
 #define PAGING_MAX_MMSWP 4 /* max number of supported swapped space */
@@ -35,13 +36,13 @@ typedef ADDR_TYPE addr_t;
 
 /* 
  * @bksysnet: the format string need to be redefined
- *            based on the address mode
+ *            based on the address mode using portable macros
  */
 #ifdef MM64
-#define FORMAT_ADDR "%lld"
-#define FORMATX_ADDR "%16llx"
+#define FORMAT_ADDR "%" PRIu64
+#define FORMATX_ADDR "%016" PRIx64
 #else
-#define FORMAT_ADDR "%d"
+#define FORMAT_ADDR "%u"
 #define FORMATX_ADDR "%08x"
 #endif
 
